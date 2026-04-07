@@ -1,0 +1,15 @@
+com\iset\phoneaccessories\config\CacheConfig.class
+com\iset\phoneaccessories\repositories\BrandRepository.class
+com\iset\phoneaccessories\controllers\AccessoryController.class
+com\iset\phoneaccessories\services\BrandService.class
+com\iset\phoneaccessories\controllers\CategoryController.class
+com\iset\phoneaccessories\repositories\AccessoryRepository.class
+com\iset\phoneaccessories\repositories\CategoryRepository.class
+com\iset\phoneaccessories\PhoneAccessoriesApplication.class
+com\iset\phoneaccessories\services\CategoryService.class
+com\iset\phoneaccessories\config\RedisConfig.class
+com\iset\phoneaccessories\services\AccessoryService.class
+com\iset\phoneaccessories\entities\Brand.class
+com\iset\phoneaccessories\entities\Category.class
+com\iset\phoneaccessories\entities\Accessory.class
+com\iset\phoneaccessories\controllers\BrandController.class

@@ -1,0 +1,179 @@
+-- Database Schema for Phone Accessories Management System
+-- PostgreSQL Script
+
+-- Create database if not exists (run this manually)
+-- CREATE DATABASE phone_accessories;
+-- \c phone_accessories;
+
+-- Drop tables if they exist (for clean setup)
+DROP TABLE IF EXISTS accessories CASCADE;
+DROP TABLE IF EXISTS brands CASCADE;
+DROP TABLE IF EXISTS categories CASCADE;
+
+-- Create Brands table
+CREATE TABLE brands (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    description VARCHAR(500),
+    website_url VARCHAR(255),
+    contact_email VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create Categories table
+CREATE TABLE categories (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    description VARCHAR(500),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create Accessories table
+CREATE TABLE accessories (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    price DECIMAL(12,2) NOT NULL CHECK (price > 0),
+    stock INTEGER NOT NULL CHECK (stock >= 0),
+    description VARCHAR(1000),
+    accessory_type VARCHAR(100),
+    color VARCHAR(100),
+    material VARCHAR(100),
+    weight_grams INTEGER CHECK (weight_grams >= 0),
+    image_url VARCHAR(500),
+    sku VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    brand_id BIGINT NOT NULL,
+    category_id BIGINT NOT NULL,
+    FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE RESTRICT,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
+    CONSTRAINT unique_sku UNIQUE (sku)
+);
+
+-- Create indexes for performance optimization
+CREATE INDEX idx_accessories_brand_id ON accessories(brand_id);
+CREATE INDEX idx_accessories_category_id ON accessories(category_id);
+CREATE INDEX idx_accessories_name ON accessories(name);
+CREATE INDEX idx_accessories_type ON accessories(accessory_type);
+CREATE INDEX idx_accessories_price ON accessories(price);
+CREATE INDEX idx_accessories_stock ON accessories(stock);
+
+-- Create trigger function to update updated_at column
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = CURRENT_TIMESTAMP;
+    RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+-- Create triggers for updated_at
+CREATE TRIGGER update_brands_updated_at BEFORE UPDATE ON brands
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_categories_updated_at BEFORE UPDATE ON categories
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_accessories_updated_at BEFORE UPDATE ON accessories
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- Insert sample data
+INSERT INTO brands (name, description, website_url, contact_email) VALUES
+('Apple', 'Premium technology and accessories company', 'https://www.apple.com', 'support@apple.com'),
+('Samsung', 'Global technology leader', 'https://www.samsung.com', 'support@samsung.com'),
+('Anker', 'Charging technology and accessories', 'https://www.anker.com', 'support@anker.com'),
+('Spigen', 'Phone cases and protection', 'https://www.spigen.com', 'support@spigen.com'),
+('Belkin', 'Connectivity and charging solutions', 'https://www.belkin.com', 'support@belkin.com');
+
+INSERT INTO categories (name, description) VALUES
+('Chargers & Cables', 'Power adapters, cables, and charging solutions'),
+('Cases & Protection', 'Phone cases, screen protectors, and covers'),
+('Audio', 'Headphones, earphones, and speakers'),
+('Mounts & Stands', 'Car mounts, desk stands, and holders'),
+('Power Banks', 'Portable batteries and power solutions');
+
+INSERT INTO accessories (
+    name, price, stock, description, accessory_type, color, material, weight_grams, sku, brand_id, category_id
+) VALUES
+('iPhone 15 Pro Case', 49.99, 100, 'Premium leather case for iPhone 15 Pro', 'Phone Case', 'Brown', 'Leather', 45, 'IP15PC-BRN-001', 1, 2),
+('Samsung Galaxy S24 Charger', 29.99, 150, 'Fast charging adapter for Galaxy S24', 'Wall Charger', 'White', 'Plastic', 65, 'SG24CH-WHT-001', 2, 1),
+('Anker PowerCore 10000', 39.99, 75, 'Portable power bank with 10000mAh capacity', 'Power Bank', 'Black', 'Plastic', 180, 'ANK10K-BLK-001', 3, 5),
+('AirPods Pro 2', 249.99, 50, 'Premium wireless earbuds with noise cancellation', 'Earbuds', 'White', 'Plastic', 55, 'APP2-WHT-001', 1, 3),
+('Spigen Car Mount', 24.99, 80, 'Adjustable car mount for smartphones', 'Car Mount', 'Black', 'Plastic', 120, 'SPCM-BLK-001', 4, 4),
+('Belkin USB-C Cable', 19.99, 200, 'USB-C to Lightning cable 2m', 'Cable', 'White', 'Nylon', 35, 'BELC2L-WHT-001', 5, 1),
+('Samsung Galaxy Buds', 149.99, 60, 'True wireless earbuds', 'Earbuds', 'Black', 'Plastic', 50, 'SGB-BLK-001', 2, 3),
+('iPhone Screen Protector', 14.99, 120, 'Tempered glass screen protector', 'Screen Protector', 'Clear', 'Glass', 15, 'IPSP-CLR-001', 1, 2);
+
+-- Create views for common queries
+CREATE VIEW accessory_details AS
+SELECT 
+    a.id,
+    a.name,
+    a.price,
+    a.stock,
+    a.description,
+    a.accessory_type,
+    a.color,
+    a.material,
+    a.weight_grams,
+    a.image_url,
+    a.sku,
+    a.created_at,
+    a.updated_at,
+    b.name as brand_name,
+    c.name as category_name
+FROM accessories a
+JOIN brands b ON a.brand_id = b.id
+JOIN categories c ON a.category_id = c.id;
+
+-- Create stored procedures for common operations
+CREATE OR REPLACE FUNCTION get_accessories_by_brand(brand_name_param VARCHAR)
+RETURNS TABLE (
+    id BIGINT,
+    name VARCHAR,
+    price DECIMAL,
+    stock INTEGER,
+    brand_name VARCHAR,
+    category_name VARCHAR
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT 
+        a.id,
+        a.name,
+        a.price,
+        a.stock,
+        b.name,
+        c.name
+    FROM accessories a
+    JOIN brands b ON a.brand_id = b.id
+    JOIN categories c ON a.category_id = c.id
+    WHERE b.name = brand_name_param;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION get_low_stock_items(threshold INTEGER DEFAULT 10)
+RETURNS TABLE (
+    id BIGINT,
+    name VARCHAR,
+    stock INTEGER,
+    brand_name VARCHAR,
+    category_name VARCHAR
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT 
+        a.id,
+        a.name,
+        a.stock,
+        b.name,
+        c.name
+    FROM accessories a
+    JOIN brands b ON a.brand_id = b.id
+    JOIN categories c ON a.category_id = c.id
+    WHERE a.stock <= threshold
+    ORDER BY a.stock ASC;
+END;
+$$ LANGUAGE plpgsql;

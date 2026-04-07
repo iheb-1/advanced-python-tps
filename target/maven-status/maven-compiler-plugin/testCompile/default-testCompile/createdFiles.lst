@@ -1,0 +1,5 @@
+com\iset\phoneaccessories\integration\AccessoryControllerIntegrationTest.class
+com\iset\phoneaccessories\services\AccessoryServiceTest.class
+com\iset\phoneaccessories\services\BrandServiceTest.class
+com\iset\phoneaccessories\controllers\BrandControllerTest.class
+com\iset\phoneaccessories\integration\BrandRepositoryIntegrationTest.class
